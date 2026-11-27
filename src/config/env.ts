@@ -1,18 +1,34 @@
-import {z} from "zod";
+import { z } from "zod";
 
-const envSchema=z.object({
-    NODE_ENV:z.enum(["development","production","test"]).default("development"),
-    PORT: z.coerce.number().default(5000),
-    DATABASE_URL:z.string().default("postgres://postgres:postgres@localhost:5432/educare_dev"),
-    FRONTEND_URL:z.string().default("http://localhost:3000")
+const envSchema = z.object({
+  NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+
+  PORT: z.coerce.number().default(5000),
+
+  DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
+
+  FRONTEND_URL: z.string().url(),
+
+  ACCESS_TOKEN_SECRET: z.string().min(32),
+
+  REFRESH_TOKEN_SECRET: z.string().min(32),
+
+  ACCESS_TOKEN_EXPIRES_IN: z.string().default("15m"),
+
+  REFRESH_TOKEN_EXPIRES_IN: z.string().default("7d"),
+
+  OTP_EXPIRES_MINUTES: z.coerce.number().int().positive().default(5),
+
+  OTP_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
 });
 
-const parsed=envSchema.safeParse(process.env);
+const parsed = envSchema.safeParse(process.env);
 
-if(!parsed.success){
-    console.error("Invalid Environment variables:");
-    console.error(parsed.error.issues.map((i) => `- ${i.path.join(".")}: ${i.message}`).join("\n"));
+if (!parsed.success) {
+  console.error("Invalid environment variables:");
+  console.error(parsed.error.flatten().fieldErrors);
+
   process.exit(1);
 }
 
-export const env=parsed.data;
+export const env = parsed.data;

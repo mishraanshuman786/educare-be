@@ -1,4 +1,3 @@
-
 import {
   pgTable,
   pgEnum,
@@ -42,9 +41,7 @@ export const users = pgTable(
 
     role: userRoleEnum("role").notNull(),
 
-    status: userStatusEnum("status")
-      .default("DRAFT")
-      .notNull(),
+    status: userStatusEnum("status").default("DRAFT").notNull(),
 
     mobileVerifiedAt: timestamp("mobile_verified_at", {
       withTimezone: true,
@@ -68,14 +65,21 @@ export const users = pgTable(
 
     createdAt: timestamp("created_at", {
       withTimezone: true,
-    }).defaultNow().notNull(),
+    })
+      .defaultNow()
+      .notNull(),
 
     updatedAt: timestamp("updated_at", {
       withTimezone: true,
-    }).defaultNow().notNull(),
+    })
+      .defaultNow()
+      .notNull(),
+    registrationCompletedAt: timestamp("registration_completed_at", {
+      withTimezone: true,
+    }),
   },
   (table) => [
     index("users_role_idx").on(table.role),
     index("users_status_idx").on(table.status),
-  ]
+  ],
 );

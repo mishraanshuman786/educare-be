@@ -7,3 +7,5 @@ export * from "./student-subject.schema";
 export * from "./student.schema";
 export * from "./teacher.schema";
 export * from "./verification.schema";
+export * from "./course-subject.schema";
+export * from "./enum";

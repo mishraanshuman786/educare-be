@@ -1,16 +1,30 @@
 import { Router } from "express";
-import { db } from "../config/db";
 import { sql } from "drizzle-orm";
 
-export const router=Router();
+import { db } from "../config/db";
 
-router.get("/",(_req,res)=>{
-     res.json({success:true,message:"Educare API is running....."});
+import authRoutes from "../modules/auth/auth.routes";
+
+export const router = Router();
+
+// API welcome route
+router.get("/", (_req, res) => {
+  res.json({
+    success: true,
+    message: "Educare API is running",
+  });
 });
 
-router.get("/health",async (_req,res)=>{
+// Database health check
+router.get("/health", async (_req, res) => {
+  await db.execute(sql`SELECT 1`);
 
-    await db.execute(sql`select 1`);
-    res.json({success:true,database:"Connected....."});
+  res.json({
+    success: true,
+    message: "Educare API and database are running",
+    database: "Connected",
+  });
+});
 
-})
+// Auth module
+router.use("/auth", authRoutes);

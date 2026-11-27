@@ -21,7 +21,7 @@ export const sessions = pgTable(
         onDelete: "cascade",
       }),
 
-    refreshTokenHash: text("refresh_token_hash").notNull(),
+    refreshTokenHash: text("refresh_token_hash").notNull().unique(),
 
     userAgent: text("user_agent"),
 

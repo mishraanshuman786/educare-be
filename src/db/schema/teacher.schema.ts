@@ -9,6 +9,7 @@ import {
   timestamp,
   index,
 } from "drizzle-orm/pg-core";
+import type { InferInsertModel } from "drizzle-orm";
 
 import { users } from "./auth.schema";
 
@@ -17,6 +18,7 @@ import {
   specializations,
   experienceLevels,
 } from "./education.schema";
+import { identityDocumentTypeEnum } from "./enum";
 
 export const genderEnum = pgEnum("gender", ["MALE", "FEMALE", "OTHER"]);
 
@@ -75,6 +77,7 @@ export const teacherProfiles = pgTable(
     aadhaarEncrypted: text("aadhaar_encrypted"),
 
     aadhaarLast4: varchar("aadhaar_last4", { length: 4 }),
+    identityDocumentType: identityDocumentTypeEnum("identity_document_type"),
 
     createdAt: timestamp("created_at", {
       withTimezone: true,
@@ -93,3 +96,5 @@ export const teacherProfiles = pgTable(
     index("teacher_profiles_qualification_idx").on(table.qualificationId),
   ],
 );
+
+export type TeacherProfileInsert = InferInsertModel<typeof teacherProfiles>;

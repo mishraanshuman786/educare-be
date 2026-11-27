@@ -54,6 +54,13 @@ export const userDocuments = pgTable(
       .notNull(),
 
     rejectionReason: text("rejection_reason"),
+    reviewedAt: timestamp("reviewed_at", {
+  withTimezone: true,
+}),
+
+reviewedBy: uuid("reviewed_by").references(() => users.id, {
+  onDelete: "set null",
+}),
 
     uploadedAt: timestamp("uploaded_at", {
       withTimezone: true,
@@ -65,6 +72,7 @@ export const userDocuments = pgTable(
   },
   (table) => [
     index("user_documents_user_idx").on(table.userId),
+    index("user_documents_status_idx").on(table.status),
     index("user_documents_type_idx").on(table.documentType),
   ]
 );
