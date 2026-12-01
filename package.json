@@ -5,9 +5,9 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "cross-env NODE_ENV=development dotenv -e .env.dev -- bun --watch src/server.ts",
-    "test": "cross-env NODE_ENV=test dotenv -e .env.test -- bun --watch src/server.ts",
-    "start": "cross-env NODE_ENV=production dotenv -e .env.prod -- bun run src/server.ts",
+    "dev": "cross-env NODE_ENV=development dotenv run -f .env.dev -- bun --watch src/server.ts",
+    "test": "cross-env NODE_ENV=test dotenv run -f .env.test -- bun --watch src/server.ts",
+    "start": "cross-env NODE_ENV=production dotenv run -f .env.prod -- bun run src/server.ts",
     "type-check": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
@@ -16,7 +16,9 @@
     "db:migrate:dev": "cross-env NODE_ENV=development dotenv run -f .env.dev -- drizzle-kit migrate",
     "db:generate:prod": "cross-env NODE_ENV=production dotenv run -f .env.prod -- drizzle-kit generate",
     "db:migrate:prod": "cross-env NODE_ENV=production dotenv run -f .env.prod -- drizzle-kit migrate",
-    "db:studio:dev": "cross-env NODE_ENV=development dotenv run -f .env.dev -- drizzle-kit studio"
+    "db:studio:dev": "cross-env NODE_ENV=development dotenv run -f .env.dev -- drizzle-kit studio",
+    "db:seed:admin:dev": "cross-env NODE_ENV=development dotenv run -f .env.dev -- bun run src/scripts/seed/admin.seed.ts",
+    "db:seed:admin:prod": "cross-env NODE_ENV=production dotenv run -f .env.prod -- bun run src/scripts/seed/admin.seed.ts"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
