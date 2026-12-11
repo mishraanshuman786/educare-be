@@ -35,15 +35,9 @@ export const courses = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
 
-    categoryId: uuid("category_id")
-      .notNull()
-      .references(() => courseCategories.id, {
-        onDelete: "restrict",
-      }),
-
     name: varchar("name", { length: 150 }).notNull(),
 
-    slug: varchar("slug", { length: 150 }).notNull(),
+    slug: varchar("slug", { length: 150 }).notNull().unique(),
 
     isActive: boolean("is_active").default(true).notNull(),
 
@@ -51,14 +45,8 @@ export const courses = pgTable(
       withTimezone: true,
     }).defaultNow().notNull(),
   },
-  (table) => [
-    uniqueIndex("courses_category_slug_idx").on(
-      table.categoryId,
-      table.slug
-    ),
-    index("courses_category_idx").on(table.categoryId),
-  ]
 );
+
 
 // Student subjects
 export const subjects = pgTable(

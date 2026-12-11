@@ -1,6 +1,6 @@
 
 import { randomInt, randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { getExpiryDate } from "../../utils/time";
 import { db } from "../../config/db";
 import { env } from "../../config/env";
@@ -11,7 +11,8 @@ import {
   teacherProfiles,
   jobSeekerProfiles,
   studentSubjects,
-  courseSubjects,
+  subjects
+ 
 } from "../../db/schema";
 
 import type {
@@ -79,112 +80,111 @@ export const authService = {
   // STUDENT REGISTRATION
   // --------------------------------------------------
 
-  async registerStudent(data: StudentRegistrationInput) {
-    const existingUser = await usersRepository.findByMobile(data.mobile);
+ async registerStudent(data: StudentRegistrationInput) {
+  const existingUser = await usersRepository.findByMobile(data.mobile);
 
-    if (existingUser) {
-      throw new ApiError(409, "Mobile number is already registered");
+  if (existingUser) {
+    throw new ApiError(409, "Mobile number is already registered");
+  }
+
+  if (data.email) {
+    const existingEmail = await usersRepository.findByEmail(data.email);
+
+    if (existingEmail) {
+      throw new ApiError(409, "Email is already registered");
     }
+  }
 
-    if (data.email) {
-      const existingEmail = await usersRepository.findByEmail(data.email);
+  const subjectIds = data.subjectIds ?? [];
 
-      if (existingEmail) {
-        throw new ApiError(409, "Email is already registered");
-      }
-    }
+  if (subjectIds.length > 3) {
+    throw new ApiError(400, "You can select a maximum of 3 subjects");
+  }
 
-    if (data.subjectIds.length > 3) {
-      throw new ApiError(400, "You can select a maximum of 3 subjects");
-    }
+  if (new Set(subjectIds).size !== subjectIds.length) {
+    throw new ApiError(400, "Duplicate subjects are not allowed");
+  }
 
-    const passwordHash = await hashPassword(data.password);
+  const passwordHash = await hashPassword(data.password);
 
-    const user = await db.transaction(async (tx) => {
-      const [createdUser] = await tx
-        .insert(users)
-        .values({
-          fullName: data.fullName,
-          mobile: data.mobile,
-          email: data.email ?? null,
-          passwordHash,
-          role: "STUDENT",
-          status: "DRAFT",
-          termsAcceptedAt: new Date(),
+  const user = await db.transaction(async (tx) => {
+    // Validate independently selected subjects.
+    if (subjectIds.length > 0) {
+      const validSubjects = await tx
+        .select({
+          id: subjects.id,
         })
-        .returning();
-
-      if (!createdUser) {
-        throw new ApiError(500, "Unable to create student account");
-      }
-
-      const [profile] = await tx
-        .insert(studentProfiles)
-        .values({
-          userId: createdUser.id,
-          guardianName: data.guardianName,
-          classMode: data.classMode,
-          courseId: data.courseId ?? null,
-          boardId: data.boardId ?? null,
-          specialRequirement: data.specialRequirement ?? null,
-          city: data.city ?? null,
-          locality: data.locality ?? null,
-          fullAddress: data.fullAddress ?? null,
-        })
-        .returning();
-
-      if (!profile) {
-        throw new ApiError(500, "Unable to create student profile");
-      }
-
-      if (data.subjectIds.length > 0) {
-        if (!data.courseId) {
-          throw new ApiError(
-            400,
-            "Select a course before selecting subjects",
-          );
-        }
-
-        const allowedSubjects = await tx
-          .select({
-            subjectId: courseSubjects.subjectId,
-          })
-          .from(courseSubjects)
-          .where(eq(courseSubjects.courseId, data.courseId));
-
-        const allowedSubjectIds = new Set(
-          allowedSubjects.map((item) => item.subjectId),
+        .from(subjects)
+        .where(
+          and(
+            inArray(subjects.id, subjectIds),
+            eq(subjects.isActive, true),
+          ),
         );
 
-        const invalidSubjects = data.subjectIds.filter(
-          (id) => !allowedSubjectIds.has(id),
-        );
-
-        if (invalidSubjects.length > 0) {
-          throw new ApiError(
-            400,
-            "One or more selected subjects are not available for this course",
-          );
-        }
-
-        await tx.insert(studentSubjects).values(
-          data.subjectIds.map((subjectId) => ({
-            studentProfileId: profile.id,
-            subjectId,
-          })),
+      if (validSubjects.length !== subjectIds.length) {
+        throw new ApiError(
+          400,
+          "One or more selected subjects are invalid or inactive",
         );
       }
+    }
 
-      return createdUser;
-    });
+    const [createdUser] = await tx
+      .insert(users)
+      .values({
+        fullName: data.fullName,
+        mobile: data.mobile,
+        email: data.email ?? null,
+        passwordHash,
+        role: "STUDENT",
+        status: "DRAFT",
+        termsAcceptedAt: new Date(),
+      })
+      .returning();
 
-    return {
-      userId: user.id,
-      mobile: user.mobile,
-      role: user.role,
-      message: "Student account created. Please verify your mobile number.",
-    };
-  },
+    if (!createdUser) {
+      throw new ApiError(500, "Unable to create student account");
+    }
+
+    const [profile] = await tx
+      .insert(studentProfiles)
+      .values({
+        userId: createdUser.id,
+        guardianName: data.guardianName,
+        classMode: data.classMode,
+        courseId: data.courseId ?? null,
+        boardId: data.boardId ?? null,
+        specialRequirement: data.specialRequirement ?? null,
+        city: data.city ?? null,
+        locality: data.locality ?? null,
+        fullAddress: data.fullAddress ?? null,
+      })
+      .returning();
+
+    if (!profile) {
+      throw new ApiError(500, "Unable to create student profile");
+    }
+
+    if (subjectIds.length > 0) {
+      await tx.insert(studentSubjects).values(
+        subjectIds.map((subjectId) => ({
+          studentProfileId: profile.id,
+          subjectId,
+        })),
+      );
+    }
+
+    return createdUser;
+  });
+
+  return {
+    userId: user.id,
+    mobile: user.mobile,
+    role: user.role,
+    message: "Student account created. Please verify your mobile number.",
+  };
+},
 
   // --------------------------------------------------
   // TEACHER REGISTRATION
